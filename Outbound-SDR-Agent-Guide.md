@@ -1,77 +1,8 @@
-<html>
-<body>
-<!--StartFragment--><html><head></head><body><h1>📬 Outbound SDR Agent — Beginner's Guide</h1>
-<p>Welcome! This page walks through <strong>every stage</strong> of the <code>outbound-sdr-agent</code> workflow — what it does, why it's built this way, and exactly how to configure it. Written for anyone new to n8n, not just for me-in-six-months. 🙂</p>
-<blockquote>
-<p>🔧 Looking for production setup, credentials, and the operating procedure instead? See <a href="https://claude.ai/blob/main/docs/SETUP.md"><code>docs/SETUP.md</code></a> and <a href="https://claude.ai/blob/main/docs/SOP.md"><code>docs/SOP.md</code></a> in the main repo. This page is the <em>learning</em> version — friendlier, more explanation, fewer assumptions.</p>
-</blockquote>
-<hr>
-<h2>🗺️ The big picture</h2>
-<pre><code class="language-mermaid">flowchart TD
-    A[📥 Webhook: New Lead] --&gt; B{Duplicate in Salesforce?}
-    B -- Yes --&gt; Z[⏭️ Skip]
-    B -- No --&gt; C[➕ Create Lead in Salesforce]
-    C --&gt; D[🔍 Find + Validate Email]
-    D --&gt; E{Deliverable Email Found?}
-    E -- No --&gt; Y[🛑 Stop, mark low quality]
-    E -- Yes --&gt; F[🤖 Claude: Score Lead + Write Email]
-    F --&gt; G[💾 Write score + rationale to Salesforce]
-    G --&gt; H{Quality: Medium or High?}
-    H -- No --&gt; Y
-    H -- Yes --&gt; I[📤 Send Initial Email + Slack Alert]
-    I --&gt; J[⏳ Wait 2 Days]
-    J --&gt; K{Still Active?}
-    K -- No --&gt; X[🛑 Halt — lead replied or stopped]
-    K -- Yes --&gt; L[📧 Follow-up 1]
-    L --&gt; M[⏳ Wait 2 Days]
-    M --&gt; N{Still Active?}
-    N -- No --&gt; X
-    N -- Yes --&gt; O[📧 Follow-up 2 — sequence complete]
-</code></pre>
-<p><strong>In one sentence:</strong> a lead comes in, we find and validate an email for them, Claude decides if they're worth contacting and writes the email, and — if they're good — we send a 3-touch sequence that checks for a reply before every send.</p>
-<hr>
-<h2>🧩 Stage 1 — Trigger: Lead Input Webhook</h2>
-
-Node | Type | What it does
--- | -- | --
-Lead Input Webhook | Webhook | The workflow's front door. Listens for a POST request with a new lead's details.
-Normalize Lead Data | Code | Cleans up whatever comes in — trims whitespace, lowercases the domain, builds a full_name field — so every node after this can rely on a predictable shape.
-
-
-<p>Full step-by-step credential setup (including the Salesforce Connected App walkthrough) is in <a href="https://claude.ai/blob/main/docs/SETUP.md"><code>docs/SETUP.md</code></a>.</p>
-<hr>
-<h2>🧪 How to test it yourself</h2>
-<ol>
-<li>Import the workflow into n8n.</li>
-<li>Attach all 6 credentials above (placeholders are marked <code>REPLACE_..._CRED_ID</code> in the JSON).</li>
-<li>Click <strong>Listen for test event</strong> on the Webhook node.</li>
-<li>Send a test payload:</li>
-</ol>
-<pre><code class="language-bash">curl -X POST "YOUR_TEST_URL" -H "Content-Type: application/json" -d '{"first_name":"Jamie","last_name":"Okafor","company":"Northwind Retail","domain":"northwindretail.com","title":"VP Marketing","linkedin_url":"linkedin.com/in/jamieokafor"}'
-</code></pre>
-<ol start="5">
-<li>Watch it flow through — a new Lead should appear in Salesforce with score, rationale, and enrichment fields filled in.</li>
-</ol>
-<hr>
-<h2>❓ Common questions (from teaching myself this build)</h2>
-<p><strong>"Why is there a Wait node — won't that keep the workflow running for days?"</strong>
-No — n8n's Wait node suspends the execution efficiently; it doesn't hold a server thread open. It resumes automatically when the time's up.</p>
-<p><strong>"What happens if Hunter <em>and</em> the Claude fallback both fail?"</strong>
-The lead still gets created in Salesforce (so nothing is lost), but it won't have a usable email, and NeverBounce will correctly mark it undeliverable, stopping it before any email attempt.</p>
-<p><strong>"Why check status before Follow-up 1 <em>and</em> Follow-up 2 separately, instead of once at the start?"</strong>
-Because a reply can arrive at any point during the sequence — checking only once, upfront, wouldn't catch a reply that comes in on day 3 while waiting for day 4's follow-up.</p>
-<hr>
-<h2>🔗 Related</h2>
-<ul>
-<li>💬 <a href="https://claude.ai/chat/Reply-Classifier-Agent-Guide">Reply Classifier Agent Guide</a> — the companion workflow that watches for replies and is what makes the status checks above actually mean something</li>
-<li>📄 Main repo <a href="https://claude.ai/blob/main/README.md">README</a> — the technical/production overview</li>
-</ul></body></html><!--EndFragment-->
-</body>
-</html># 📬 Outbound SDR Agent — Beginner's Guide
+# 📬 Outbound SDR Agent — Beginner's Guide
 
 Welcome! This page walks through **every stage** of the `outbound-sdr-agent` workflow — what it does, why it's built this way, and exactly how to configure it. Written for anyone new to n8n, not just for me-in-six-months. 🙂
 
-> 🔧 Looking for production setup, credentials, and the operating procedure instead? See [`[docs/SETUP.md](https://claude.ai/blob/main/docs/SETUP.md)`](../blob/main/docs/SETUP.md) and [`[docs/SOP.md](https://claude.ai/blob/main/docs/SOP.md)`](../blob/main/docs/SOP.md) in the main repo. This page is the *learning* version — friendlier, more explanation, fewer assumptions.
+> 🔧 Looking for production setup, credentials, and the operating procedure instead? See [`docs/SETUP.md`](../blob/main/docs/SETUP.md) and [`docs/SOP.md`](../blob/main/docs/SOP.md) in the main repo. This page is the *learning* version — friendlier, more explanation, fewer assumptions.
 
 ---
 
@@ -214,7 +145,7 @@ flowchart TD
 | Gmail OAuth2 | Google Cloud Console | Sending emails |
 | Slack API | api.slack.com/apps | Team notifications |
 
-Full step-by-step credential setup (including the Salesforce Connected App walkthrough) is in [`[docs/SETUP.md](https://claude.ai/blob/main/docs/SETUP.md)`](../blob/main/docs/SETUP.md).
+Full step-by-step credential setup (including the Salesforce Connected App walkthrough) is in [`docs/SETUP.md`](../blob/main/docs/SETUP.md).
 
 ---
 
@@ -248,5 +179,5 @@ Because a reply can arrive at any point during the sequence — checking only on
 
 ## 🔗 Related
 
-- 💬 [[Reply Classifier Agent Guide](https://claude.ai/chat/Reply-Classifier-Agent-Guide)](Reply-Classifier-Agent-Guide) — the companion workflow that watches for replies and is what makes the status checks above actually mean something
-- 📄 Main repo [[README](https://claude.ai/blob/main/README.md)](../blob/main/README.md) — the technical/production overview
+- 💬 [Reply Classifier Agent Guide](Reply-Classifier-Agent-Guide) — the companion workflow that watches for replies and is what makes the status checks above actually mean something
+- 📄 Main repo [README](../blob/main/README.md) — the technical/production overview
